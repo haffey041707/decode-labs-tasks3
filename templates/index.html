@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Areej Vogue - AI Personalized Fashion Recommendation System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css', v=asset_version) }}">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Areej Vogue navigation">
+        <a class="brand" href="#recommendations" data-page-link aria-label="Areej Vogue home">
+          <span class="brand-mark">
+            <img src="{{ url_for('static', filename='img/areej-vogue-logo.jpeg', v=asset_version) }}" alt="Areej Vogue logo">
+          </span>
+          <span>
+            <strong>Areej Vogue</strong>
+            <small>Fashion House</small>
+          </span>
+        </a>
+
+        <nav class="nav-stack">
+          <a href="#recommendations" class="nav-link active" data-page-link><i data-lucide="sparkles"></i><span>Matches</span></a>
+          <a href="#catalog" class="nav-link" data-page-link><i data-lucide="shopping-bag"></i><span>All Products</span></a>
+          <a href="#wishlist" class="nav-link" data-page-link><i data-lucide="heart"></i><span>Wishlist</span></a>
+          <a href="#cart" class="nav-link" data-page-link><i data-lucide="shopping-cart"></i><span>Cart</span></a>
+          <a href="#orders" class="nav-link" data-page-link><i data-lucide="package-check"></i><span>My Orders</span></a>
+          <a href="#settings" class="nav-link" data-page-link><i data-lucide="settings"></i><span>Settings</span></a>
+        </nav>
+      </aside>
+
+      <main class="main" id="top">
+        <header class="topbar">
+          <div class="search-wrap">
+            <i data-lucide="search"></i>
+            <input id="searchInput" type="search" autocomplete="off" placeholder="Search fashion, brands, colors">
+            <div class="suggestions" id="suggestions" role="listbox"></div>
+          </div>
+
+          <div class="top-actions">
+            <button class="icon-button" id="refreshButton" title="Refresh recommendations" aria-label="Refresh recommendations">
+              <i data-lucide="refresh-cw"></i>
+            </button>
+            <a class="ghost-button top-cart-link" href="#cart" data-page-link><i data-lucide="shopping-cart"></i><span id="cartCount">0</span></a>
+            <button class="ghost-button" id="authButton"><i data-lucide="user-round"></i><span>Sign in</span></button>
+            <button class="ghost-button hidden" id="logoutButton"><i data-lucide="log-out"></i><span>Logout</span></button>
+          </div>
+        </header>
+
+        <section class="app-page active" id="recommendations" data-page="recommendations">
+        <section class="hero-band" aria-labelledby="heroTitle">
+          <div class="hero-copy">
+            <p class="eyebrow">Areej Vogue</p>
+            <h1 id="heroTitle">Wear Confidence, Embrace Elegance, and Express Your Unique Style with Areej Vogue</h1>
+            <div class="hero-stats">
+              <span><strong id="averageMatch">0%</strong> match strength</span>
+              <span><strong id="signalCount">0</strong> style signals</span>
+              <span><strong id="catalogCount">0</strong> curated items</span>
+            </div>
+          </div>
+          <div class="profile-strip" id="preferenceSummary">
+            <span>Style profile awaiting selection</span>
+          </div>
+        </section>
+
+        <section class="workspace-grid">
+          <section class="preference-panel" aria-labelledby="preferenceTitle">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Preference Studio</p>
+                <h2 id="preferenceTitle">Style profile</h2>
+              </div>
+              <button class="icon-button" id="clearPrefs" title="Clear profile" aria-label="Clear profile">
+                <i data-lucide="eraser"></i>
+              </button>
+            </div>
+
+            <div class="control-group">
+              <label>Gender</label>
+              <div class="segmented" id="genderGroup"></div>
+            </div>
+
+            <div class="control-group">
+              <label>Categories</label>
+              <div class="chip-grid" id="categoryChips"></div>
+            </div>
+
+            <div class="control-group">
+              <label>Styles</label>
+              <div class="chip-grid" id="styleChips"></div>
+            </div>
+
+            <div class="control-group">
+              <label>Colors</label>
+              <div class="swatch-grid" id="colorChips"></div>
+            </div>
+
+            <div class="control-group">
+              <label>Brands</label>
+              <div class="chip-grid compact" id="brandChips"></div>
+            </div>
+
+            <div class="control-group">
+              <label>Interests</label>
+              <div class="chip-grid compact" id="interestChips"></div>
+            </div>
+
+            <div class="budget-row">
+              <label for="budgetMin">Budget</label>
+              <div>
+                <input id="budgetMin" type="number" min="0" max="10000" step="10" value="50">
+                <span>to</span>
+                <input id="budgetMax" type="number" min="0" max="10000" step="10" value="220">
+              </div>
+            </div>
+
+            <button class="primary-button" id="matchButton">
+              <i data-lucide="wand-sparkles"></i>
+              <span>Find Matches</span>
+            </button>
+          </section>
+
+          <section class="recommendation-panel" aria-labelledby="recommendationTitle">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">AI Recommendations</p>
+                <h2 id="recommendationTitle">Best matches</h2>
+              </div>
+              <div class="confidence-pill" id="confidencePill">0% profile confidence</div>
+            </div>
+            <div class="recommendation-grid" id="recommendationGrid"></div>
+          </section>
+        </section>
+
+        <section class="analysis-band">
+          <div class="analysis-card">
+            <span class="metric-label">Category analysis</span>
+            <strong id="categoryAnalysis">Awaiting profile</strong>
+          </div>
+          <div class="analysis-card">
+            <span class="metric-label">Style cloud</span>
+            <strong id="styleCloud">No signals yet</strong>
+          </div>
+          <div class="analysis-card">
+            <span class="metric-label">Recommendation logic</span>
+            <strong>Similarity scoring + preference weighting</strong>
+          </div>
+        </section>
+
+        <section class="lower-grid">
+          <section>
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Trending</p>
+                <h2>Runway pulse</h2>
+              </div>
+            </div>
+            <div class="mini-grid" id="trendingGrid"></div>
+          </section>
+
+          <section>
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Recently Viewed</p>
+                <h2>Latest touches</h2>
+              </div>
+            </div>
+            <div class="mini-grid" id="recentGrid"></div>
+          </section>
+        </section>
+        </section>
+
+        <section class="app-page" id="catalog" data-page="catalog">
+        <section class="catalog-toolbar">
+          <div>
+            <p class="eyebrow">Fashion Catalog</p>
+            <h2>Explore collections</h2>
+          </div>
+          <div class="toolbar-actions">
+            <div class="tabs" id="categoryTabs"></div>
+            <select id="sortSelect" aria-label="Sort products">
+              <option value="recommended">Featured first</option>
+              <option value="rating">Top rated</option>
+              <option value="price-low">Price low</option>
+              <option value="price-high">Price high</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="product-grid" id="catalogGrid" aria-label="Fashion products"></section>
+        </section>
+
+        <section class="app-page" id="wishlist" data-page="wishlist">
+        <section class="catalog-toolbar">
+          <div>
+            <p class="eyebrow">Saved Collection</p>
+            <h2>Wishlist</h2>
+          </div>
+          <div class="confidence-pill" id="wishlistCount">0 saved pieces</div>
+        </section>
+        <section class="product-grid" id="wishlistFullGrid" aria-label="Wishlist products"></section>
+        </section>
+
+        <section class="app-page commerce-section" id="cart" data-page="cart">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Shopping Bag</p>
+              <h2>Cart</h2>
+            </div>
+            <button class="primary-button section-action" id="checkoutCartButton">
+              <i data-lucide="credit-card"></i>
+              <span>Checkout Cart</span>
+            </button>
+          </div>
+          <div class="cart-layout">
+            <div class="cart-list" id="cartList"></div>
+            <aside class="order-summary">
+              <span class="metric-label">Cart Summary</span>
+              <div class="summary-row"><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
+              <div class="summary-row"><span>Delivery</span><strong id="cartDelivery">$0</strong></div>
+              <div class="summary-row total"><span>Total</span><strong id="cartTotal">$0</strong></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="app-page commerce-section" id="orders" data-page="orders">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Order Tracking</p>
+              <h2>My Orders</h2>
+            </div>
+            <div class="tabs status-tabs">
+              <button class="tab active" data-order-filter="all">All</button>
+              <button class="tab" data-order-filter="To Ship">To Ship</button>
+              <button class="tab" data-order-filter="Shipped">Shipped</button>
+              <button class="tab" data-order-filter="Review">Review</button>
+            </div>
+          </div>
+          <div class="orders-list" id="ordersList"></div>
+        </section>
+
+        <section class="app-page settings-page" id="settings" data-page="settings" aria-labelledby="settingsTitle">
+          <div class="settings-page-panel">
+            <div class="section-heading settings-heading">
+              <div>
+                <p class="eyebrow">Account Control</p>
+                <h2 id="settingsTitle">Settings</h2>
+                <p class="settings-intro">Manage your account, shipping address, secure payments, privacy, and fashion profile in one clear place.</p>
+              </div>
+              <button class="primary-button section-action" id="saveSettingsButton">
+                <i data-lucide="save"></i>
+                <span>Save Settings</span>
+              </button>
+            </div>
+            <div class="settings-grid settings-grid-drawer">
+              <form class="settings-card" id="accountSettingsForm">
+                <h3>About account</h3>
+                <input id="settingsName" type="text" placeholder="Full name">
+                <input id="settingsEmail" type="email" placeholder="Email / Gmail">
+                <select id="settingsSize" aria-label="Size preference">
+                  <option>XS</option>
+                  <option>Small</option>
+                  <option selected>Medium</option>
+                  <option>Large</option>
+                  <option>XL</option>
+                </select>
+                <div class="form-grid-2">
+                  <select id="settingsLanguage" aria-label="Language">
+                    <option>English</option>
+                    <option>Sinhala</option>
+                    <option>Tamil</option>
+                    <option>Arabic</option>
+                  </select>
+                  <select id="settingsCurrency" aria-label="Currency">
+                    <option>USD</option>
+                    <option>LKR</option>
+                    <option>AED</option>
+                    <option>EUR</option>
+                  </select>
+                </div>
+                <label class="toggle-row"><input id="styleAlerts" type="checkbox" checked> Style alerts</label>
+                <label class="toggle-row"><input id="deliveryUpdates" type="checkbox" checked> Delivery updates</label>
+              </form>
+
+              <form class="settings-card" id="shippingSettingsForm">
+                <h3>Shipping address register</h3>
+                <input id="shipName" type="text" placeholder="Receiver full name">
+                <input id="shipEmail" type="email" placeholder="Order Gmail / email">
+                <input id="shipPhone" type="tel" placeholder="Phone number">
+                <input id="shipAddress" type="text" placeholder="Street address">
+                <div class="form-grid-2">
+                  <input id="shipCity" type="text" placeholder="City">
+                  <input id="shipRegion" type="text" placeholder="State / region">
+                </div>
+                <div class="form-grid-2">
+                  <input id="shipCountry" type="text" placeholder="Country">
+                  <input id="shipPostal" type="text" placeholder="Postal code">
+                </div>
+                <textarea id="shipNotes" placeholder="Delivery notes"></textarea>
+              </form>
+
+              <form class="settings-card payment-card" id="paymentSettingsForm">
+                <h3>Payment option register</h3>
+                <p class="settings-note" id="settingsPaymentIntro">Choose a professional payment method and enter the required details for that option.</p>
+                <div class="payment-method-grid" id="settingsPaymentMethods"></div>
+                <input id="payType" type="hidden" value="Visa card">
+                <div class="payment-fields" id="settingsPaymentFields">
+                  <label>
+                    <span id="settingsPayNameLabel">Cardholder name</span>
+                    <input id="payName" type="text" placeholder="Full name on card">
+                  </label>
+                  <label>
+                    <span id="settingsPayNumberLabel">Card number</span>
+                    <input id="payNumber" type="text" inputmode="numeric" placeholder="Enter card number">
+                  </label>
+                  <div class="form-grid-2" id="settingsPaymentMetaFields">
+                    <label>
+                      <span id="settingsPayExpiryLabel">Expiry date</span>
+                      <input id="payExpiry" type="text" placeholder="MM/YY">
+                    </label>
+                    <label>
+                      <span id="settingsPaySecurityLabel">Security code</span>
+                      <input id="paySecurity" type="password" inputmode="numeric" maxlength="32" placeholder="CVV">
+                    </label>
+                  </div>
+                </div>
+                <p class="settings-note" id="savedPaymentNote">No payment option saved</p>
+              </form>
+
+              <form class="settings-card" id="securitySettingsForm">
+                <h3>Security and privacy</h3>
+                <input id="backupEmail" type="email" placeholder="Backup email">
+                <select id="privacyMode" aria-label="Privacy mode">
+                  <option>Standard</option>
+                  <option>Private profile</option>
+                  <option>Minimal tracking</option>
+                </select>
+                <label class="toggle-row"><input id="marketingEmails" type="checkbox"> Fashion campaign emails</label>
+                <label class="toggle-row"><input id="smsUpdates" type="checkbox"> SMS delivery alerts</label>
+              </form>
+
+              <form class="settings-card" id="styleSettingsForm">
+                <h3>Fashion preferences</h3>
+                <select id="fitProfile" aria-label="Fit profile">
+                  <option>Regular fit</option>
+                  <option>Relaxed fit</option>
+                  <option>Oversized fit</option>
+                  <option>Tailored fit</option>
+                  <option>Modest fit</option>
+                </select>
+                <textarea id="styleNotes" placeholder="Personal style notes, favorite occasions, fabric preferences"></textarea>
+                <p class="settings-note">Saved here so recommendations and checkout feel more personal.</p>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="drawer" id="productDrawer" aria-hidden="true">
+      <button class="icon-button drawer-close" id="drawerClose" title="Close" aria-label="Close">
+        <i data-lucide="x"></i>
+      </button>
+      <div id="drawerContent"></div>
+    </aside>
+
+    <aside class="drawer checkout-drawer" id="checkoutDrawer" aria-hidden="true">
+      <button class="icon-button drawer-close" id="checkoutClose" title="Close" aria-label="Close">
+        <i data-lucide="x"></i>
+      </button>
+      <div id="checkoutContent"></div>
+    </aside>
+
+    <div class="toast hidden" id="toast"></div>
+
+    <div class="modal-backdrop hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="auth-modal">
+        <button class="icon-button modal-close" id="authClose" title="Close" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+        <p class="eyebrow">Areej Account</p>
+        <h2 id="authTitle">Personal closet access</h2>
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-auth-mode="login">Login</button>
+          <button class="auth-tab" data-auth-mode="signup">Sign up</button>
+        </div>
+        <form id="authForm">
+          <input id="authName" class="hidden" type="text" autocomplete="name" placeholder="Name">
+          <input id="authEmail" type="email" autocomplete="email" placeholder="Email" required>
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password" required minlength="6">
+          <p class="form-error" id="authError"></p>
+          <button class="primary-button" type="submit">
+            <i data-lucide="lock-keyhole"></i>
+            <span id="authSubmitLabel">Login</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <template id="emptyTemplate">
+      <div class="empty-state">
+        <i data-lucide="sparkles"></i>
+        <span>No pieces yet</span>
+      </div>
+    </template>
+
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js', v=asset_version) }}"></script>
+  </body>
+</html>
